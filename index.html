@@ -415,6 +415,7 @@ function fmtKm(km, band){
   return v.toLocaleString('en-US');
 }
 const PUBLIC_BUILD = true;    // the public build sets this to true: no practice, no preview-another-day
+const GC_ENDPOINT = 'https://zoogeo.goatcounter.com/count';
 const LAUNCH = Date.UTC(2026, 11, 17); // puzzle #1 = 2026-12-17
 const DISP = {
   'S. Sudan':'South Sudan','Dem. Rep. Congo':'DR Congo','Dominican Rep.':'Dominican Republic',
@@ -864,6 +865,10 @@ if (typeof document !== 'undefined' && document.getElementById('map')) (function
     G.guesses.push({ country: G.selected, pts, b: band.key, km: isFinite(sc.km) ? Math.round(sc.km) : null, hu });
     G.locked = true; svg.classList.add('locked'); $('q').disabled = true; $('lock').disabled = true;
     persist();
+    if (!G.practice && !G.preview){
+      if (G.guesses.length === 1) track('started', 'Locked in first guess');
+      if (G.guesses.length === G.set.length) track('finished', 'Finished all 3 rounds');
+    }
 
     for (const n of valid) if (paths.has(n)) { paths.get(n).classList.add('valid'); }
     const el = paths.get(G.selected);
@@ -930,10 +935,11 @@ if (typeof document !== 'undefined' && document.getElementById('map')) (function
     const label = G.practice ? 'practice' : '#' + dayNumber(G.date);
     $('share').value = 'ZooGeo ' + label + ' — ' + total + '/' + max + '\n' + em;
     $('copied').textContent = '';
+    G.finalShownOn = todayStr();   // lets the midnight check tell "left open overnight" from "just finished"
   }
   $('copy').onclick = async () => {
     const ta = $('share');
-    try { await navigator.clipboard.writeText(ta.value); $('copied').textContent = 'Copied.'; }
+    try { await navigator.clipboard.writeText(ta.value); $('copied').textContent = 'Copied.'; if (!G.practice && !G.preview) track('shared', 'Copied result'); }
     catch(e){ ta.focus(); ta.select(); $('copied').textContent = 'Press Ctrl/Cmd+C to copy.'; }
   };
   if ($('again')) $('again').onclick = () => start(true);
@@ -959,6 +965,19 @@ if (typeof document !== 'undefined' && document.getElementById('map')) (function
     else showRound();
   }
 
+  /* --- new day: switch to the new puzzle if the page was left open past midnight --- */
+  function checkNewDay(){
+    if (!G || G.practice || G.preview) return;
+    const today = todayStr();
+    if (today === G.date) return;
+    const notStarted = G.guesses.length === 0;
+    const finalBeforeMidnight = G.guesses.length >= G.set.length && G.finalShownOn && G.finalShownOn !== today;
+    if (notStarted || finalBeforeMidnight) start(false);   // mid-round at midnight: let them finish, the new puzzle loads on their next visit
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewDay(); });
+  window.addEventListener('focus', checkNewDay);
+  setInterval(checkNewDay, 60000);
+
   /* --- links to preview the next few days --- */
   function buildPreviewNav(){
     // future days are spoilers: the links only show when the address ends in #dev (or on localhost)
@@ -974,6 +993,18 @@ if (typeof document !== 'undefined' && document.getElementById('map')) (function
       mk(s.slice(5), '#day-' + s);
     }
   }
+
+  /* --- analytics: GoatCounter, public build only. No cookies, no personal data. --- */
+  const ANALYTICS_ON = PUBLIC_BUILD && /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (ANALYTICS_ON){
+    window.goatcounter = { endpoint: GC_ENDPOINT };
+    const gs = document.createElement('script');
+    gs.async = true; gs.dataset.goatcounter = GC_ENDPOINT; gs.src = 'https://gc.zgo.at/count.js';
+    document.head.appendChild(gs);
+  }
+  const track = (name, title) => {   // custom events: started, finished, shared
+    try { if (ANALYTICS_ON && window.goatcounter && typeof window.goatcounter.count === 'function') window.goatcounter.count({ path: name, title: title || name, event: true }); } catch(e){}
+  };
 
   /* --- boot --- */
   Promise.all(['world.json', 'dist.json', 'puzzles.json'].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f + ': ' + r.status); return r.json(); })))

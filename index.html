@@ -5,9 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZooGeo: the daily animal range game</title>
 <meta name="description" content="Three animals a day. Name the country where each one lives in the wild. Closer guesses score more.">
-<meta property="og:title" content="ZooGeo">
-<meta property="og:description" content="Three animals a day. Where in the world does each one live?">
+<link rel="canonical" href="https://zoogeo.app/">
+<meta property="og:site_name" content="ZooGeo">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://zoogeo.app/">
+<meta property="og:title" content="ZooGeo: the daily animal range game">
+<meta property="og:description" content="Three animals a day. Where in the world does each one live?">
+<meta property="og:image" content="https://zoogeo.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A world map with the title ZooGeo and the line: name the country where each animal lives.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ZooGeo: the daily animal range game">
+<meta name="twitter:description" content="Three animals a day. Name the country where each one lives in the wild.">
+<meta name="twitter:image" content="https://zoogeo.app/og-image.png">
+<link rel="apple-touch-icon" href="https://zoogeo.app/og-image.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ZooGeo","url":"https://zoogeo.app/","description":"A free daily geography game: name the country where each of three animals lives in the wild.","applicationCategory":"GameApplication","genre":"Geography game","operatingSystem":"Any (web browser)","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <meta name="theme-color" content="#CFE3EA">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23CFE3EA%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2710%27 fill=%27%232433C4%27/%3E%3C/svg%3E">
 <style>
@@ -332,6 +345,29 @@ dialog.lb.closing::backdrop{animation:fadein .16s ease reverse forwards}
 }
 @media (max-width:380px){.zoom{gap:4px}.zoom button{width:34px;height:34px}.clue h2{font-size:27px}}
 
+/* ---- feedback form ---- */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#fbform{display:flex;flex-direction:column;gap:14px}
+#fbform p{margin:0}
+.fb-types{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.fb-types label{position:relative;cursor:pointer}
+.fb-types input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.fb-types span{display:inline-block;padding:8px 13px;border:1.5px solid var(--ink);border-radius:999px;font-weight:700;font-size:14px;background:var(--land)}
+.fb-types input:checked+span{background:var(--ink);color:#fff}
+.fb-types input:focus-visible+span{outline:3px solid var(--cob);outline-offset:2px}
+.fb-field{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:14px}
+.fb-field small{font-weight:400;color:var(--muted);font-size:13px}
+#fbform textarea,#fbform input[type=email]{font:inherit;font-size:16px;font-weight:400;padding:10px 12px;border:1.5px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);width:100%;box-sizing:border-box}
+#fbform textarea{min-height:120px;resize:vertical}
+#fbform textarea:focus-visible,#fbform input[type=email]:focus-visible{outline:3px solid var(--cob);outline-offset:1px}
+.fb-note{font-size:13px;color:var(--muted)}
+.fb-actions{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#fbstatus{margin:0;min-height:1.3em;font-weight:600;font-size:14px}
+#fbstatus.err{color:var(--red)}
+#fbdone h3{margin:0 0 6px;font-size:22px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+@media (max-width:520px){.fb-types{gap:6px}.fb-types span{padding:6px 11px;font-size:13px}#fbform{gap:11px}#fbform textarea{min-height:92px}}
+
 /* ---- final page: one small map per round (private build) ---- */
 #breakdown{margin:18px 0 6px}
 #breakdown li.rcard{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:6px 16px;align-items:center;padding:14px 0}
@@ -368,7 +404,7 @@ dialog.lb.closing::backdrop{animation:fadein .16s ease reverse forwards}
       <p class="in-line">Three animals a day. Name a country each one lives in.</p>
       <p class="in-no" id="introno"></p>
       <button type="button" class="btn" id="play">Play today&rsquo;s puzzle</button>
-      <div class="in-links"><button type="button" class="linkbtn" data-info="how">How to play</button><button type="button" class="linkbtn" data-info="credits">Credits</button></div>
+      <div class="in-links"><button type="button" class="linkbtn" data-info="how">How to play</button><button type="button" class="linkbtn" data-info="credits">Credits</button><button type="button" class="linkbtn" data-fb>Feedback</button></div>
     </div>
   </section>
 
@@ -448,10 +484,30 @@ dialog.lb.closing::backdrop{animation:fadein .16s ease reverse forwards}
     <p class="rleg" id="rleg" hidden><span><i class="rg"></i>where it lives</span><span><i class="hit"></i>your guess: correct</span><span><i class="near"></i>within 500 km</span><span><i class="mid"></i>within 1,500 km</span><span><i class="far"></i>further</span></p>
   </section>
   <footer id="siteinfo">
-    <div class="flinks"><button type="button" class="linkbtn" data-info="how">How to play</button><button type="button" class="linkbtn" data-info="credits">Credits</button></div>
+    <div class="flinks"><button type="button" class="linkbtn" data-info="how">How to play</button><button type="button" class="linkbtn" data-info="credits">Credits</button><button type="button" class="linkbtn" data-fb>Feedback</button></div>
     <div id="previewnav" style="margin-top:8px"></div>
   </footer>
 </main>
+<dialog class="info" id="fb" aria-label="Send feedback">
+  <div class="info-bar"><button type="button" class="lb-close" id="fbclose" aria-label="Close">&times;</button></div>
+  <div class="info-body">
+    <h2 class="disp">Feedback</h2>
+    <form id="fbform" novalidate>
+      <p>Found a bug, a wrong range or an idea? Tell me here. If it&rsquo;s about an animal, say which one.</p>
+      <fieldset class="fb-types"><legend class="vh">What is it about?</legend>
+        <label><input type="radio" name="kind" value="Bug"><span>Something&rsquo;s broken</span></label>
+        <label><input type="radio" name="kind" value="Wrong range or photo"><span>Wrong range or photo</span></label>
+        <label><input type="radio" name="kind" value="Idea or comment" checked><span>Idea or comment</span></label>
+      </fieldset>
+      <label class="fb-field">Message<textarea name="message" rows="4" maxlength="2000" required></textarea></label>
+      <label class="fb-field">Your email <small>Optional. Only if you want a reply.</small><input type="email" name="email" autocomplete="email" maxlength="200"></label>
+      <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="fb-note">Goes privately to the developer through Web3Forms. It also includes the puzzle number, the animal on screen and your browser type.</p>
+      <div class="fb-actions"><button type="submit" class="btn" id="fbsend">Send</button><p id="fbstatus" role="status" aria-live="polite"></p></div>
+    </form>
+    <div id="fbdone" hidden><h3 class="disp">Thanks, got it.</h3><p>If you left an email, I&rsquo;ll reply there.</p></div>
+  </div>
+</dialog>
 <dialog class="info" id="info" aria-label="How to play and credits">
   <div class="info-bar"><button type="button" class="lb-close" id="infoclose" aria-label="Close">&times;</button></div>
   <div class="info-body" id="infobody">
@@ -1248,6 +1304,61 @@ if (typeof document !== 'undefined' && document.getElementById('map')) (function
   document.addEventListener('click', e => { const b = e.target.closest('[data-info]'); if (b) openInfo(b.dataset.info); });
   $('infoclose').onclick = () => infoDlg.close();
   infoDlg.addEventListener('click', e => { if (e.target === infoDlg) infoDlg.close(); });
+
+  /* --- feedback form: bug / wrong range or photo / idea, sent to the developer's inbox --- */
+  const FEEDBACK_KEY = '';   // Web3Forms access key: public by design, it only lets people send mail to the owner. Empty = links hidden in the public build.
+  const FEEDBACK_URL = 'https://api.web3forms.com/submit';
+  const fbDlg = $('fb'), fbForm = $('fbform'), fbStatus = $('fbstatus'); let fbSentAt = 0;
+  document.querySelectorAll('[data-fb]').forEach(b => { b.hidden = !FEEDBACK_KEY && PUBLIC_BUILD; });
+  function fbSay(t, bad){ fbStatus.textContent = t; fbStatus.className = bad ? 'err' : ''; }
+  function fbContext(){   // what was on screen, so a report like "the photo is wrong" doesn't need explaining
+    const lines = [];
+    if (G){
+      const screen = !$('intro').hidden ? 'intro' : !$('final').hidden ? 'results' : 'game';
+      lines.push('Puzzle: ' + (G.practice ? 'practice' : G.preview ? 'preview ' + G.date : '#' + dayNumber(G.date) + ' (' + G.date + ')') + ' | screen: ' + screen);
+      if (screen === 'game'){
+        const i = Math.min(G.set.length - 1, G.locked ? G.guesses.length - 1 : G.guesses.length), r = G.set[Math.max(0, i)];
+        if (r) lines.push('Animal on screen: ' + r.name + ' (' + r.id + '), round ' + (Math.max(0, i) + 1) + (G.locked ? ', answered' : ''));
+      }
+      lines.push('Todays animals: ' + G.set.map(r => r.id).join(', '));
+    }
+    lines.push('Build: ' + (PUBLIC_BUILD ? 'public' : 'private') + ' | window ' + innerWidth + 'x' + innerHeight + ' | ' + (navigator.language || '') + ' | ' + (navigator.userAgent || ''));
+    return lines.join('\n');
+  }
+  function openFeedback(){
+    if (!fbDlg.showModal) return;
+    fbForm.hidden = false; $('fbdone').hidden = true; fbSay('');
+    $('fbsend').disabled = false; $('fbsend').textContent = 'Send';
+    fbDlg.showModal(); $('fb').querySelector('.info-body').scrollTop = 0;
+    fbForm.message.focus();
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-fb]'); if (b) openFeedback(); });
+  $('fbclose').onclick = () => fbDlg.close();
+  fbDlg.addEventListener('click', e => { if (e.target === fbDlg) fbDlg.close(); });
+  fbForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = fbForm.message.value.trim(), email = fbForm.email.value.trim();
+    if (fbForm.botcheck.checked){ fbForm.hidden = true; $('fbdone').hidden = false; return; }   // a bot filled the hidden box: pretend it worked
+    if (!msg){ fbSay('Write a short message first.', true); fbForm.message.focus(); return; }
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ fbSay('That email address doesn’t look right. Leave it empty if you don’t want a reply.', true); fbForm.email.focus(); return; }
+    if (!FEEDBACK_KEY){ fbSay('Feedback isn’t switched on in this version yet.', true); return; }
+    if (Date.now() - fbSentAt < 15000){ fbSay('Please wait a few seconds before sending another.', true); return; }
+    const kind = fbForm.kind.value;
+    const body = { access_key: FEEDBACK_KEY, subject: 'ZooGeo: ' + kind, from_name: 'ZooGeo players', message: msg + '\n\n---\n' + fbContext(), botcheck: '' };
+    if (email) body.email = email;
+    $('fbsend').disabled = true; $('fbsend').textContent = 'Sending…'; fbSay('');
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 15000);
+    try {
+      const res = await fetch(FEEDBACK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body), signal: ac.signal });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.message || res.status);
+      fbSentAt = Date.now(); fbForm.message.value = ''; fbForm.email.value = '';
+      fbForm.hidden = true; $('fbdone').hidden = false;
+    } catch(err){
+      fbSay('Couldn’t send that. Your text is still here, so try again in a minute.', true);
+      $('fbsend').disabled = false; $('fbsend').textContent = 'Send';
+    } finally { clearTimeout(timer); }
+  });
 
   let introDone = false;   // the player pressed Play for today's puzzle
   function showIntro(pretty){

@@ -331,6 +331,30 @@ dialog.lb.closing::backdrop{animation:fadein .16s ease reverse forwards}
   #game[data-state=guess] .under{position:sticky;bottom:0;z-index:20;box-shadow:0 -3px 10px rgba(15,27,61,.12)}
 }
 @media (max-width:380px){.zoom{gap:4px}.zoom button{width:34px;height:34px}.clue h2{font-size:27px}}
+
+/* ---- final page: one small map per round (private build) ---- */
+#breakdown{margin:18px 0 6px}
+#breakdown li.rcard{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:6px 16px;align-items:center;padding:14px 0}
+.rmap{display:block;width:100%;aspect-ratio:960/500;background:var(--sea);border:1px solid var(--border);border-radius:3px}
+.rmap path{vector-effect:non-scaling-stroke}
+.rmap .rl{fill:var(--land);stroke:var(--border);stroke-width:.6}
+.rmap .rg{fill:#9FD0A2;stroke:#fff;stroke-width:.7}
+.rmap .rx{stroke:var(--ink);stroke-width:1.4}
+.rmap .rdot{stroke:var(--ink);stroke-width:2}
+.rmap .rdot.hit{fill:var(--green)}.rmap .rdot.near{fill:var(--yellow)}.rmap .rdot.mid{fill:var(--orange)}.rmap .rdot.far{fill:var(--red)}
+.rmap .rx.hit{fill:var(--green)}.rmap .rx.near{fill:var(--yellow)}.rmap .rx.mid{fill:var(--orange)}.rmap .rx.far{fill:var(--red)}
+.rinfo{min-width:0;display:flex;flex-direction:column;gap:4px}
+.rhead{font-size:17px;font-weight:700;line-height:1.25}
+.rhead .rlvl{font-weight:600;font-size:14px;color:var(--muted);margin-left:6px}
+.rline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:16px}
+.rcard .chip{font-size:17px;padding:3px 9px}
+.rnote{font-size:14.5px;color:var(--muted);line-height:1.4}
+.rleg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:2px 0 14px;font-size:13.5px;color:var(--muted)}
+.rleg span{display:inline-flex;align-items:center;gap:6px}
+.rleg i{display:inline-block;width:14px;height:14px;border-radius:2px;border:1.5px solid var(--ink)}
+.rleg i.rg{background:#9FD0A2;border-color:#7FB483}
+.rleg i.hit{background:var(--green)}.rleg i.near{background:var(--yellow)}.rleg i.mid{background:var(--orange)}.rleg i.far{background:var(--red)}
+@media (max-width:520px){#breakdown li.rcard{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -415,12 +439,13 @@ dialog.lb.closing::backdrop{animation:fadein .16s ease reverse forwards}
     <h2 class="disp" id="ftitle"></h2>
     <div id="emoji"></div>
     <div id="streak"></div>
-    <ul id="breakdown"></ul>
     <div id="share" aria-label="Shareable result"><div class="sh-top" id="sh-top"></div><div class="sh-em" id="sh-em"></div></div>
     <div class="btns">
       <button type="button" class="btn" id="copy">Copy result</button>
     </div>
     <div id="copied" class="muted" style="margin-top:6px"></div>
+    <ul id="breakdown"></ul>
+    <p class="rleg" id="rleg" hidden><span><i class="rg"></i>where it lives</span><span><i class="hit"></i>your guess: correct</span><span><i class="near"></i>within 500 km</span><span><i class="mid"></i>within 1,500 km</span><span><i class="far"></i>further</span></p>
   </section>
   <footer id="siteinfo">
     <div class="flinks"><button type="button" class="linkbtn" data-info="how">How to play</button><button type="button" class="linkbtn" data-info="credits">Credits</button></div>
@@ -1095,6 +1120,90 @@ if (typeof document !== 'undefined' && document.getElementById('map')) (function
     }
     return s.count;
   }
+  /* --- result maps on the final page: where the animal lives vs where you guessed --- */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  let wmap = null; const bbCache = new Map();
+  // Bounding box of a country's main landmass plus any outlying parts that sit near it (so Russia's sliver past the
+  // date line, or Hawaii, don't stretch the view across the whole map). Paths are absolute M/L/Z with "x,y" pairs.
+  function bboxOf(n){
+    if (bbCache.has(n)) return bbCache.get(n);
+    if (!wmap) wmap = new Map(world.map(c => [c.n, c]));
+    const c = wmap.get(n); let out = null;
+    if (c){
+      const parts = c.d.split('M').filter(Boolean).map(s => {
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (const m of s.matchAll(/(-?\d+\.?\d*),(-?\d+\.?\d*)/g)){
+          const x = +m[1], y = +m[2];
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+        return { x0, y0, x1, y1, a: (x1 - x0) * (y1 - y0) };
+      });
+      const big = parts.reduce((p, q) => q.a > p.a ? q : p), cx = (big.x0 + big.x1) / 2, cy = (big.y0 + big.y1) / 2;
+      out = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+      for (const p of parts){
+        if (p !== big && Math.hypot((p.x0 + p.x1) / 2 - cx, (p.y0 + p.y1) / 2 - cy) > 170) continue;
+        out.x0 = Math.min(out.x0, p.x0); out.y0 = Math.min(out.y0, p.y0); out.x1 = Math.max(out.x1, p.x1); out.y1 = Math.max(out.y1, p.y1);
+      }
+    }
+    bbCache.set(n, out); return out;
+  }
+  function miniView(names){
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const n of names){
+      const b = bboxOf(n); if (!b) continue;
+      x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
+    }
+    if (x0 > x1) return [0, 0, 960, 500];
+    let w = (x1 - x0) * 1.3 + 26; const h0 = (y1 - y0) * 1.3 + 18;
+    w = Math.max(w, h0 * 960 / 500, 150);
+    if (w > 620) return [0, 0, 960, 500];
+    const h = w * 500 / 960;
+    const x = Math.max(0, Math.min(960 - w, (x0 + x1) / 2 - w / 2)), y = Math.max(0, Math.min(500 - h, (y0 + y1) / 2 - h / 2));
+    return [x, y, w, h].map(v => Math.round(v * 10) / 10);
+  }
+  function resultMap(r, g){
+    const v = miniView([...r.countries, g.country]), valid = new Set(r.countries), band = bandOfGuess(g);
+    const s = document.createElementNS(SVGNS, 'svg');
+    s.setAttribute('viewBox', v.join(' ')); s.setAttribute('class', 'rmap'); s.setAttribute('role', 'img');
+    s.setAttribute('aria-label', r.name + ': its native range is green. You chose ' + disp(g.country) + ' (' + band.head.replace(/[.!]$/, '').toLowerCase() + ').');
+    const inView = b => b && b.x1 >= v[0] && b.x0 <= v[0] + v[2] && b.y1 >= v[1] && b.y0 <= v[1] + v[3];
+    const add = (c, cls) => { const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', c.d); p.setAttribute('class', cls); s.appendChild(p); };
+    for (const c of world) if (c.n !== g.country && !valid.has(c.n) && inView(bboxOf(c.n))) add(c, 'rl');
+    for (const c of world) if (c.n !== g.country && valid.has(c.n)) add(c, 'rg');
+    for (const c of world) if (c.n === g.country) add(c, 'rx ' + band.key);
+    const gb = bboxOf(g.country);   // a small guess (Haiti, Fiji...) would vanish under its own outline: mark it with a dot
+    if (gb && Math.max(gb.x1 - gb.x0, gb.y1 - gb.y0) < v[2] * 0.1){
+      const d = document.createElementNS(SVGNS, 'circle');
+      const r = Math.max(3, v[2] / 48), h = v[2] * 500 / 960;   // keep the whole dot inside the frame (Fiji sits right on the edge)
+      d.setAttribute('cx', Math.max(v[0] + r + 1, Math.min(v[0] + v[2] - r - 1, (gb.x0 + gb.x1) / 2)));
+      d.setAttribute('cy', Math.max(v[1] + r + 1, Math.min(v[1] + h - r - 1, (gb.y0 + gb.y1) / 2)));
+      d.setAttribute('r', r); d.setAttribute('class', 'rdot ' + band.key); s.appendChild(d);
+    }
+    return s;
+  }
+  function resultCard(r, g, i){
+    const li = document.createElement('li'), band = bandOfGuess(g); li.className = 'rcard';
+    const sc = score(g.country, new Set(r.countries), distKm, 1);
+    li.appendChild(resultMap(r, g));
+    const info = document.createElement('div'); info.className = 'rinfo';
+    const head = document.createElement('div'); head.className = 'rhead';
+    const lvl = document.createElement('span'); lvl.className = 'rlvl'; lvl.textContent = r.level.toLowerCase();
+    head.append((i + 1) + '. ' + r.name, lvl);
+    const line = document.createElement('div'); line.className = 'rline';
+    const said = document.createElement('span'), nm = document.createElement('b'); nm.textContent = disp(g.country);
+    said.append('You said ', nm);
+    const chip = document.createElement('span'); chip.className = 'chip ' + band.pill; chip.textContent = '+' + g.pts;
+    line.append(said, chip);
+    const note = document.createElement('div'); note.className = 'rnote';
+    if (band.key === 'hit') note.textContent = 'In its native range.';
+    else if (!isFinite(sc.km)) note.textContent = 'A long way from its range.';
+    else if (sc.km < 5) note.textContent = 'Borders ' + disp(sc.nearest) + ', which is in its range.';
+    else note.textContent = 'Closest range country: ' + disp(sc.nearest) + ', about ' + fmtKm(sc.km, band) + ' km away.';
+    if (g.hu) note.textContent += ' \uD83D\uDCA1 Hint used.';
+    info.append(head, line, note);
+    li.appendChild(info);
+    return li;
+  }
   function showFinal(){
     $('game').hidden = true; $('intro').hidden = true; $('final').hidden = false; document.body.dataset.screen = 'final'; animateTo(FULL, 0);
     const total = G.guesses.reduce((a, g) => a + g.pts, 0), max = maxOf(G.set);
@@ -1105,11 +1214,8 @@ if (typeof document !== 'undefined' && document.getElementById('map')) (function
     const st = updateStreak();
     $('streak').textContent = (G.practice || G.preview) ? 'Practice and preview rounds don’t count towards your streak.' : 'Streak: ' + st + ' day' + (st === 1 ? '' : 's') + '. New puzzle at midnight.';
     const ul = $('breakdown'); ul.textContent = '';
-    G.guesses.forEach((g, i) => {
-      const r = G.set[i], li = document.createElement('li');
-      li.textContent = (i + 1) + '. ' + r.name + ' (' + r.level.toLowerCase() + ') — you said ' + disp(g.country) + ' (+' + g.pts + (g.hu ? ', hint used' : '') + ')';
-      ul.appendChild(li);
-    });
+    G.guesses.forEach((g, i) => ul.appendChild(resultCard(G.set[i], g, i)));
+    $('rleg').hidden = false;
     const label = G.practice ? 'practice' : '#' + dayNumber(G.date);
     const top = 'ZooGeo ' + label + ' — ' + total + '/' + max;
     $('sh-top').textContent = top; $('sh-em').textContent = em;

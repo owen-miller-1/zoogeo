@@ -367,6 +367,15 @@ dialog.lb.closing::backdrop{animation:fadein .16s ease reverse forwards}
 #fbdone h3{margin:0 0 6px;font-size:22px}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 @media (max-width:520px){.fb-types{gap:6px}.fb-types span{padding:6px 11px;font-size:13px}#fbform{gap:11px}#fbform textarea{min-height:92px}}
+/* side-panel links (desktop): the page footer sits below the fold while playing */
+.sheetlinks{display:none}
+@media (min-width:900px){
+  .sheetlinks{display:flex;justify-content:flex-end;gap:14px;margin-top:auto;padding-top:6px;flex:none}
+  .sheetlinks .linkbtn{font-size:12.5px;font-weight:500;text-decoration:none;opacity:.8;padding:5px 2px}
+  .sheetlinks .linkbtn:hover,.sheetlinks .linkbtn:focus-visible{opacity:1;text-decoration:underline;text-underline-offset:3px}
+  body[data-screen=game] #siteinfo .flinks{display:none}
+  body[data-screen=game] #siteinfo:has(#previewnav:empty){display:none}
+}
 
 /* ---- final page: one small map per round (private build) ---- */
 #breakdown{margin:18px 0 6px}
@@ -466,7 +475,7 @@ dialog.lb.closing::backdrop{animation:fadein .16s ease reverse forwards}
         </div>
         <button type="button" class="btn wide" id="next">Next animal</button>
       </section>
-
+      <div class="sheetlinks"><button type="button" class="linkbtn" data-info="how">How to play</button><button type="button" class="linkbtn" data-info="credits">Credits</button><button type="button" class="linkbtn" data-fb>Feedback</button></div>
     </aside>
   </div>
 

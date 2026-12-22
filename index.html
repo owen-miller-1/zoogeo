@@ -171,7 +171,9 @@ svg#map .ann path{fill:none;stroke:var(--ink);stroke-width:9;stroke-linecap:roun
 #breakdown{margin:18px 0;padding:0;list-style:none;font-size:16px}
 #breakdown li{padding:8px 0;border-bottom:1px solid var(--hair)}
 #breakdown li:last-child{border:0}
-textarea#share{width:100%;height:5em;margin:8px 0;padding:10px 12px;border-radius:4px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);font:inherit;resize:none}
+#share{margin:8px 0;padding:12px 14px;border-radius:4px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);font:inherit;line-height:1.5;user-select:text;overflow-wrap:anywhere}
+#share .sh-top{font-weight:700}
+#share .sh-em{font-size:1.25rem;letter-spacing:.02em;margin-top:2px}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 #siteinfo{max-width:960px;margin:0 auto;padding:14px 32px 22px;font-size:13px;line-height:1.5;color:var(--muted);text-align:center}
 .flinks{display:flex;justify-content:center;gap:22px}
@@ -414,7 +416,7 @@ dialog.lb.closing::backdrop{animation:fadein .16s ease reverse forwards}
     <div id="emoji"></div>
     <div id="streak"></div>
     <ul id="breakdown"></ul>
-    <textarea id="share" readonly aria-label="Shareable result"></textarea>
+    <div id="share" aria-label="Shareable result"><div class="sh-top" id="sh-top"></div><div class="sh-em" id="sh-em"></div></div>
     <div class="btns">
       <button type="button" class="btn" id="copy">Copy result</button>
     </div>
@@ -437,7 +439,7 @@ dialog.lb.closing::backdrop{animation:fadein .16s ease reverse forwards}
     <section id="info-credits">
       <h2 class="disp">Credits</h2>
       <p>Photos are from Wikimedia Commons, credited under each photo.</p>
-      <p>Conservation statuses: IUCN. IUCN Red List of Threatened Species. <a href="https://www.iucnredlist.org" target="_blank" rel="noopener">www.iucnredlist.org</a> (non-commercial use).</p>
+      <p>Species ranges and conservation statuses: IUCN. IUCN Red List of Threatened Species. <a href="https://www.iucnredlist.org" target="_blank" rel="noopener">www.iucnredlist.org</a> (non-commercial use).</p>
       <p>The map has 177 countries, so very small countries and islands are missing.</p>
     </section>
   </div>
@@ -1109,14 +1111,23 @@ if (typeof document !== 'undefined' && document.getElementById('map')) (function
       ul.appendChild(li);
     });
     const label = G.practice ? 'practice' : '#' + dayNumber(G.date);
-    $('share').value = 'ZooGeo ' + label + ' — ' + total + '/' + max + '\n' + em + '\n' + GAME_URL;
+    const top = 'ZooGeo ' + label + ' — ' + total + '/' + max;
+    $('sh-top').textContent = top; $('sh-em').textContent = em;
+    shareText = top + '\n' + em + '\n' + GAME_URL;   // the link is added only to what gets copied
     $('copied').textContent = '';
     G.finalShownOn = todayStr();   // lets the midnight check tell "left open overnight" from "just finished"
   }
+  let shareText = '';
   $('copy').onclick = async () => {
-    const ta = $('share');
-    try { await navigator.clipboard.writeText(ta.value); $('copied').textContent = 'Copied.'; if (!G.practice && !G.preview) track('shared', 'Copied result'); }
-    catch(e){ ta.focus(); ta.select(); $('copied').textContent = 'Press Ctrl/Cmd+C to copy.'; }
+    const done = () => { $('copied').textContent = 'Copied.'; if (!G.practice && !G.preview) track('shared', 'Copied result'); };
+    try { await navigator.clipboard.writeText(shareText); done(); return; } catch(e){}
+    try {   // older browsers: copy through a temporary text box
+      const ta = document.createElement('textarea'); ta.value = shareText; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove();
+      if (ok){ done(); return; }
+    } catch(e){}
+    $('copied').textContent = 'Could not copy. Select the result above and copy it.';
   };
   if ($('again')) $('again').onclick = () => start(true);
 

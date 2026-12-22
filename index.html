@@ -1306,7 +1306,7 @@ if (typeof document !== 'undefined' && document.getElementById('map')) (function
   infoDlg.addEventListener('click', e => { if (e.target === infoDlg) infoDlg.close(); });
 
   /* --- feedback form: bug / wrong range or photo / idea, sent to the developer's inbox --- */
-  const FEEDBACK_KEY = '';   // Web3Forms access key: public by design, it only lets people send mail to the owner. Empty = links hidden in the public build.
+  const FEEDBACK_KEY = 'f57f24f3-0196-4778-a6c3-c9029cf084d4';   // Web3Forms access key: public by design, it only lets people send mail to the owner. Empty = links hidden in the public build.
   const FEEDBACK_URL = 'https://api.web3forms.com/submit';
   const fbDlg = $('fb'), fbForm = $('fbform'), fbStatus = $('fbstatus'); let fbSentAt = 0;
   document.querySelectorAll('[data-fb]').forEach(b => { b.hidden = !FEEDBACK_KEY && PUBLIC_BUILD; });

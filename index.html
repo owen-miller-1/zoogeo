@@ -523,7 +523,7 @@ dialog.lb.closing::backdrop{animation:fadein .16s ease reverse forwards}
     <section id="info-how">
       <h2 class="disp">How to play</h2>
       <p>Each day has three animals: one easy (up to 10 points), one medium (up to 20) and one hard (up to 40), 70 points in all. Guess a country in the animal&rsquo;s native range for full points. Near misses still score, measured between borders: within 500&nbsp;km earns 60% of the round and within 1,500&nbsp;km earns 30% (easy 6 and 3, medium 12 and 6, hard 24 and 12).</p>
-      <p><b>Hints.</b> Medium and hard rounds have two optional hints. &ldquo;Show number of countries&rdquo; tells you how many countries the animal lives in (costs 15% of that round&rsquo;s points) and &ldquo;Show hint&rdquo; gives a clue about where it lives (costs 30%). Using both costs 45%. The cost in points is shown on each button, and rounds with a hint are marked &#128161; in your shared result.</p>
+      <p><b>Hints.</b> Medium and hard rounds have two optional hints. &ldquo;Show number of countries&rdquo; tells you how many countries the animal lives in (costs 10% of that round&rsquo;s points) and &ldquo;Show hint&rdquo; gives a clue about where it lives (costs 20%). Using both costs 30%. The cost in points is shown on each button, and rounds with a hint are marked &#128161; in your shared result.</p>
       <p>Tap a country on the map, or search for it by name.</p>
     </section>
     <section id="info-credits">
@@ -562,9 +562,9 @@ const BANDS = [
 ];
 // Points for a band in a round worth `max`: easy 10/6/3, medium 20/12/6, hard 40/24/12.
 const ptsFor = (band, max) => Math.round(band.share * max);
-// Optional hints on medium and hard rounds. Each one lowers that round's maximum; using both costs 45%.
+// Optional hints on medium and hard rounds. Each one lowers that round's maximum; using both costs 30%.
 // A round's hint code is a bit set: 1 = number of countries, 2 = written hint.
-const HINT_COST = { 1: 15, 2: 30 };
+const HINT_COST = { 1: 10, 2: 20 };
 const maxWith = (max, hu) => Math.round(max * (100 - ((hu & 1) ? HINT_COST[1] : 0) - ((hu & 2) ? HINT_COST[2] : 0)) / 100);
 const bandByKey = k => BANDS.find(b => b.key === k) || BANDS[3];
 const bandOfGuess = g => bandByKey(g.b);
